@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global catch-all default deny configuration
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitives and global safety helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Document Validation Helper (No DB reads, strict sizes)
+    function isValidDocument(docData) {
+      return docData.keys().hasAll(['id', 'name', 'content', 'summary', 'userId', 'createdAt'])
+        && docData.keys().size() == 6
+        && docData.id is string && docData.id.size() <= 128
+        && docData.name is string && docData.name.size() <= 200
+        && docData.content is string && docData.content.size() <= 250000
+        && docData.summary is string && docData.summary.size() <= 50000
+        && docData.userId == request.auth.uid;
+    }
+
+    // Card Validation Helper (No DB reads, SM-2 criteria)
+    function isValidCard(cardData) {
+      return cardData.keys().hasAll(['id', 'userId', 'documentId', 'front', 'back', 'easiness', 'interval', 'repetitions', 'nextReview', 'createdAt', 'updatedAt'])
+        && cardData.keys().size() == 11
+        && cardData.id is string && cardData.id.size() <= 128
+        && cardData.userId == request.auth.uid
+        && cardData.documentId is string && cardData.documentId.size() <= 128
+        && cardData.front is string && cardData.front.size() <= 5000
+        && cardData.back is string && cardData.back.size() <= 20000
+        && cardData.easiness is number
+        && cardData.interval is number
+        && cardData.repetitions is number;
+    }
+
+    // Document Rules
+    match /documents/{documentId} {
+      allow get: if isSignedIn() && isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn()
+        && isValidId(documentId)
+        && isValidDocument(incoming())
+        && incoming().createdAt == request.time;
+        
+      allow update: if isSignedIn()
+        && isValidId(documentId)
+        && isValidDocument(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'content', 'summary', 'userId', 'createdAt']);
+        
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    // Card Rules
+    match /cards/{cardId} {
+      allow get: if isSignedIn() && isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn()
+        && isValidId(cardId)
+        && isValidCard(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+        
+      allow update: if isSignedIn()
+        && isValidId(cardId)
+        && isValidCard(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+        
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+  }
+}

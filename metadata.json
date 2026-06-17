@@ -1,0 +1,6 @@
+{
+  "name": "MnemoCard",
+  "description": "An interactive, glassmorphic study suite that parses files, extracts concise and detailed study flashcards, provides summaries, answers questions, and supports offline learning and seamless automatic cloud synchronizations.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

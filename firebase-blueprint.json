@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "document": {
+      "title": "Document",
+      "description": "An uploaded document or study material written or extracted by the user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the document."
+        },
+        "name": {
+          "type": "string",
+          "description": "File name or custom name of the document."
+        },
+        "content": {
+          "type": "string",
+          "description": "Extracted text content of the document."
+        },
+        "summary": {
+          "type": "string",
+          "description": "AI-generated summary of the document."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the document was uploaded."
+        }
+      },
+      "required": ["id", "name", "content", "userId", "createdAt"]
+    },
+    "card": {
+      "title": "Card",
+      "description": "An Anki-inspired flashcard for studying.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the flashcard."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Associated document ID (optional)."
+        },
+        "front": {
+          "type": "string",
+          "description": "Concise but informative front of the card (e.g. question/concept)."
+        },
+        "back": {
+          "type": "string",
+          "description": "Detailed and concise back of the card (e.g. answer/explanation)."
+        },
+        "easiness": {
+          "type": "number",
+          "description": "SM-2 study factor (defaults to 2.5)."
+        },
+        "interval": {
+          "type": "number",
+          "description": "Spaced repetition interval in days."
+        },
+        "repetitions": {
+          "type": "number",
+          "description": "Number of consecutive correct reviews."
+        },
+        "nextReview": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the card is due next."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Card creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Card modification timestamp."
+        }
+      },
+      "required": ["id", "userId", "front", "back", "easiness", "interval", "repetitions", "nextReview", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/documents/{documentId}": {
+      "schema": "document",
+      "description": "Uploaded study materials indexed by ID."
+    },
+    "/cards/{cardId}": {
+      "schema": "card",
+      "description": "User flashcards stored and indexed by ID."
+    }
+  }
+}
